@@ -13,7 +13,7 @@ def obj_bellman(c,p,m,v_plus,par):
     """ evaluate bellman equation """
 
     # a. end-of-period assets
-    a = m-c
+    a = m- (1+par.tau_gst)*c
     
     # b. continuation value
     w = 0
@@ -64,7 +64,7 @@ def solve_bellman(t,sol,par):
 
             # b. optimal choice
             c_low = np.fmin(m/2,1e-8)
-            c_high = m
+            c_high = m/(1.0 + par.tau_gst)
             c[ip,im] = golden_section_search.optimizer(obj_bellman,c_low,c_high,args=(p,m,sol.v[t+1],par),tol=par.tol)
 
             # note: the above finds the minimum of obj_bellman in range [c_low,c_high] with a tolerance of par.tol

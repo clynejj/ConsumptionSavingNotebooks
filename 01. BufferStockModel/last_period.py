@@ -20,7 +20,7 @@ def solve(t,sol,par):
             m = par.grid_m[im]
 
             # b. optimal choice (consume everything)
-            c[ip,im] = m
+            c[ip,im] = m/(1.0 + par.tau_gst)
 
             # c. optimal value
             v[ip,im] = utility.func(c[ip,im],par)

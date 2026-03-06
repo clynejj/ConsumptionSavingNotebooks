@@ -90,6 +90,9 @@ class BufferStockModelClass(ModelClass):
         par.Np = 400
         par.Na = 800
 
+        # tax
+        par.tau_gst = 0.0
+
         # f. misc
         par.tol = 1e-8
         par.do_print = True
