@@ -27,4 +27,5 @@ def lifecycle(sim,sol,par):
 
             # b. choices
             c[t,i] = linear_interp.interp_2d(par.grid_p,par.grid_m,sol.c[t],p[t,i],m[t,i])
-            a[t,i] = m[t,i]-c[t,i]
+            #a[t,i] = m[t,i]-c[t,i]
+            a[t,i] = m[t,i] - (1.0 + par.tau_gst)*c[t,i]
