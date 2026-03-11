@@ -95,6 +95,13 @@ class BufferStockModelClass(ModelClass):
         par.delta_inc = 0.0  # income tax progressivity: 0 = flat, >0 = progressive (HSV)
         par.lambda_inc = 1.0 # income tax level: 1 = no tax, <1 = taxed (HSV)
 
+        # initial conditions (KV2010 style)
+        # set sigma_p0=0 and pi0_wealth=1 to recover homogeneous start (p=1, m=1)
+        par.sigma_p0   = 0.0  # std of log initial permanent income (0 = homogeneous)
+        par.pi0_wealth = 1.0  # fraction entering with zero liquid wealth (1 = all zero)
+        par.mu_w       = -1.5 # mean of log(a0/y0) conditional on positive wealth
+        par.sigma_w    = 0.8  # std  of log(a0/y0) conditional on positive wealth
+
         # f. misc
         par.tol = 1e-8
         par.do_print = True
@@ -244,7 +251,14 @@ class BufferStockModelClass(ModelClass):
 
         # b. draw random shocks
         sim.psi = np.ones((par.simT,par.simN))
-        sim.xi = np.ones((par.simT,par.simN))
+        sim.xi  = np.ones((par.simT,par.simN))
+
+        # c. initial conditions (drawn in simulate(), stored here for reproducibility)
+        sim.p0 = np.ones(par.simN)
+        sim.m0 = np.ones(par.simN)
+
+        # d. instantaneous utility (filled during simulate)
+        sim.u = np.nan*np.zeros((par.simT,par.simN))
 
     def simulate(self):
         """ simulate model """
@@ -257,15 +271,34 @@ class BufferStockModelClass(ModelClass):
             
             t0 = time.time()
 
-            # a. allocate memory and draw random numbers
+            # a. draw initial conditions (KV2010)
+            # initial permanent income: Lognormal(0, sigma_p0), normalised to mean 1
+            if par.sigma_p0 > 0:
+                p0 = np.random.lognormal(mean=0.0, sigma=par.sigma_p0, size=par.simN)
+                p0 /= p0.mean()
+            else:
+                p0 = np.ones(par.simN)
+
+            # initial liquid wealth-to-income ratio: two-component mixture
+            #   pi0_wealth fraction have zero wealth; rest drawn from Lognormal
+            is_pos   = np.random.uniform(size=par.simN) > par.pi0_wealth
+            w_ratio  = np.where(
+                is_pos,
+                np.exp(np.random.normal(par.mu_w, par.sigma_w, size=par.simN)),
+                0.0)
+
+            sim.p0[:] = p0
+            sim.m0[:] = (1.0 + w_ratio) * p0  # m0 = a0 + y0 = (w_ratio+1)*p0
+
+            # b. draw income shocks
             I = np.random.choice(par.Nshocks,
-                size=(par.T,par.simN), 
+                size=(par.T,par.simN),
                 p=par.psi_w*par.xi_w)
 
             sim.psi[:] = par.psi[I]
-            sim.xi[:] = par.xi[I]
+            sim.xi[:]  = par.xi[I]
 
-            # b. simulate
+            # c. simulate
             simulate.lifecycle(sim,sol,par)
 
         if par.do_print:
