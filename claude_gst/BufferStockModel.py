@@ -70,7 +70,7 @@ class BufferStockModelClass(ModelClass):
         par.solmethod = 'nvfi'
         
         # b. horizon
-        par.T = 5
+        par.T = 50
         
         # c. preferences
         par.beta = 0.96
